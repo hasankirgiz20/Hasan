@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asansör Arıza & Notlar</title>
+<!-- YENİ LOGO -->
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+  :root { --bg:#121212; --card:rgba(30,30,30,0.85); --text:#e0e0e0; --blue:#2196f3; --green:#4caf50; --red:#f44336; --orange:#ff9800; --gray:#888; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; padding:0; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  
+  /* YENİ ARKA PLAN (Asansör Kabini) */
+  body { 
+    padding-bottom:40px; 
+    background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('bg.jpg') no-repeat center center fixed;
+    background-size: cover;
+    backdrop-filter: blur(3px);
+  }
+  
+  header { background:rgba(21,101,192,0.95); color:#fff; padding:12px 16px; position:sticky; top:0; z-index:10; box-shadow:0 2px 6px rgba(0,0,0,.5); display:flex; justify-content:space-between; align-items:center; backdrop-filter: blur(5px); }
+  header h1 { margin:0; font-size:18px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .logo-img { height: 24px; border-radius: 4px; }
+  .manage-btn { background:transparent; border:none; color:white; font-size:24px; cursor:pointer; padding:5px; }
+  .status { font-size:12px; opacity:.85; margin-top:2px; }
+  .container { padding:12px; max-width:600px; margin:0 auto; }
+  
+  /* YENİ: CAM (GLASSMORPHISM) EFEKTİ */
+  .card { background:var(--card); backdrop-filter: blur(10px); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:12px; margin-bottom:12px; box-shadow:0 4px 6px rgba(0,0,0,.3); }
+  
+  /* YENİ: SEKMELER (TABS) */
+  .tabs { display: flex; background: rgba(20,20,20,0.9); backdrop-filter: blur(10px); position: sticky; top: 58px; z-index: 9; border-bottom: 1px solid #333; }
+  .tab-btn { flex: 1; padding: 14px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+  .tab-btn.active { color: #fff; border-bottom-color: var(--blue); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  .textarea-wrapper { position:relative; }
+  textarea { width:100%; min-height:100px; padding:10px 45px 10px 10px; font-size:15px; border:1px solid #333; border-radius:8px; resize:vertical; font-family:inherit; background:rgba(44,44,44,0.9); color:#fff; }
+  textarea:focus { outline:2px solid var(--blue); border-color:transparent; }
+  .mic-btn { position:absolute; bottom:10px; right:10px; background:#424242; border:none; border-radius:50%; width:36px; height:36px; color:#fff; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 5px rgba(0,0,0,0.5); transition:0.2s; }
+  .mic-btn.recording { background:var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+  .btn { display:inline-block; padding:10px 15px; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; text-align:center; font-family:inherit; color:#fff; transition: 0.2s; }
+  .btn:active { transform:scale(.97); }
+  .btn-primary { background:var(--blue); width:100%; margin-top:8px; font-size:15px; padding:12px; }
+  .btn-small { padding:8px 10px; font-size:13px; }
+  .btn-green { background:var(--green); }
+  .btn-red { background:var(--red); }
+  .btn-orange { background:var(--orange); }
+  .btn-gray { background:#424242; }
+  
+  .item { background:var(--card); backdrop-filter: blur(10px); border:1px solid rgba(255,255,255,0.05); border-radius:10px; margin-bottom:10px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.3); display:flex; align-items:stretch; border-left:5px solid #555; }
+  .item.urgent { border-left-color:var(--red); background:rgba(42,26,26,0.9); }
+  .item-order { display:flex; flex-direction:column; justify-content:center; padding:4px; background:rgba(44,44,44,0.5); gap:2px; }
+  .item-order button { width:36px; height:32px; border:none; background:#424242; color:#fff; font-size:18px; border-radius:6px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.3); }
+  .item-order button:disabled { opacity:.3; }
+  .item-order .num { text-align:center; font-size:14px; font-weight:700; color:var(--blue); padding:2px 0; }
+  .item-body { flex:1; padding:10px 12px; min-width:0; }
+  .item-name { font-size:16px; font-weight:600; word-wrap:break-word; color:#fff; }
+  .item-meta { font-size:12px; color:var(--gray); margin-top:2px; }
+  .item-code { display:inline-block; background:#3e2723; color:#ffb74d; padding:2px 8px; border-radius:4px; font-size:12px; margin-top:4px; font-weight:600; word-break:break-word; }
+  .item-actions { display:flex; flex-direction:column; padding:8px; gap:6px; justify-content:center; background:rgba(37,37,37,0.7); }
+  .item-actions button { padding:8px 12px; border:none; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; min-width:78px; white-space:nowrap; font-family:inherit; }
+  
+  .empty { text-align:center; padding:40px 20px; color:var(--gray); font-size:14px; }
+  .summary { font-size:13px; color:var(--gray); margin-top:8px; }
+  .toolbar { display:flex; gap:8px; margin-bottom:12px; }
+  .toolbar .btn { flex:1; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:rgba(51,51,51,0.95); backdrop-filter:blur(5px); color:#fff; padding:12px 20px; border-radius:8px; font-size:14px; z-index:100; opacity:0; transition:opacity .3s; pointer-events:none; max-width:90%; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,.5); }
+  .toast.show { opacity:1; }
+  
+  .search-box { position:relative; margin-bottom:12px; display:flex; gap:8px; }
+  .search-box input { flex:1; padding:10px 12px; font-size:15px; border:1px solid #333; border-radius:8px; font-family:inherit; background:rgba(44,44,44,0.9); color:#fff; }
+  .search-results { position:absolute; top:100%; left:0; right:0; background:var(--card); backdrop-filter:blur(10px); border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,.5); max-height:300px; overflow-y:auto; z-index:20; display:none; }
+  .search-results.show { display:block; }
+  .search-results .result { padding:10px 12px; border-bottom:1px solid #333; cursor:pointer; font-size:14px; }
+  .search-results .result:active { background:#333; }
+  
+  /* NOTLAR SEKMESİ İÇİN EK CSS */
+  .note-item { display:flex; justify-content:space-between; align-items:center; background:rgba(44,44,44,0.9); padding:12px; border-radius:8px; margin-bottom:8px; border-left:4px solid var(--blue); }
+  .note-item.done { opacity:0.6; text-decoration:line-through; border-left-color:var(--gray); }
+  .note-text { flex:1; font-size:15px; word-break:break-word; padding-right:10px; }
+  .note-actions { display:flex; gap:5px; }
+  .note-actions button { background:transparent; border:none; font-size:18px; cursor:pointer; padding:5px; }
+
+  /* MODAL AYARLARI */
+  .modal-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(5px); z-index:1000; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-overlay.show { display:flex; }
+  .modal-content { background:#1e1e1e; border-radius:12px; width:100%; max-width:400px; max-height:80vh; display:flex; flex-direction:column; box-shadow:0 10px 30px rgba(0,0,0,0.8); border:1px solid #333; }
+  .modal-header { padding:15px; border-bottom:1px solid #333; font-weight:bold; font-size:16px; color:#fff; display:flex; justify-content:space-between; }
+  .modal-close { cursor:pointer; color:var(--red); font-size:18px; }
+  .modal-body { padding:15px; overflow-y:auto; }
+  .modal-item { padding:10px; background:#2c2c2c; margin-bottom:8px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;}
+  .modal-item:active { background:#424242; }
+  .manage-item { background:#2c2c2c; padding:10px; border-radius:8px; margin-bottom:10px; }
+  .manage-item-title { font-weight:bold; color:var(--blue); }
+  .manage-item-details { font-size:12px; color:var(--gray); margin:5px 0; }
+  .manage-actions { display:flex; gap:5px; margin-top:8px; }
+  
+  /* YENİ: YEDEK BUTONLARI İÇİN ALT KISIM (Sadece Ayarlarda Görünecek) */
+  .backup-section { margin-top: 20px; padding-top: 15px; border-top: 1px solid #444; display:flex; flex-direction: column; gap:10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; flex-direction:column;">
+    <h1>
+      <img src="logo.png" class="logo-img" alt="Logo" onerror="this.style.display='none'"> 
+      Asansör Arıza
+    </h1>
+    <div class="status" id="status">Konum alınıyor...</div>
+  </div>
+  <!-- AYARLAR YERİNE BİNALAR İKONU -->
+  <button class="manage-btn" id="manageBtn" title="Kayıtlı Binalar">🏢</button>
+</header>
+
+<!-- SEKMELER -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('faults')">🔧 Arızalar</button>
+  <button class="tab-btn" onclick="switchTab('notes')">📝 Notlar</button>
+</div>
+
+<div class="container">
+  
+  <!-- 1. SEKME: ARIZALAR -->
+  <div id="faults-tab" class="tab-content active">
+    <div class="card">
+      <div class="textarea-wrapper">
+        <textarea id="paste" placeholder="Arıza mesajını buraya yapıştır veya mikrofonla söyle...&#10;Örnek:&#10;Güneş yaşam ablok asansör arızalı&#10;Alaska sitesi 3. blok"></textarea>
+        <button class="mic-btn" id="micBtn" title="Sesle Yaz">🎤</button>
+      </div>
+      <button class="btn btn-primary" id="addBtn">Arızaları Ekle</button>
+      <div class="summary" id="summary"></div>
+    </div>
+    
+    <div class="search-box">
+      <input type="text" id="search" placeholder="Bina ara...">
+      <button class="btn btn-green" id="newBuildingBtn" style="padding:0 15px; font-size:20px;">+</button>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-gray btn-small" id="refreshBtn">📍 Konum</button>
+      <button class="btn btn-gray btn-small" id="sortBtn">↕️ Sırala</button>
+      <button class="btn btn-primary btn-small" id="routeBtn" style="background:#00897b;">🗺️ Rota Aç</button>
+    </div>
+    <div id="list"></div>
+    
+    <div class="footer" style="text-align:center; padding:20px 0;">
+      <a href="#" id="clearBtn" style="color:var(--gray); font-size:13px; text-decoration:none;">🗑️ Listeyi temizle</a>
+    </div>
+  </div>
+
+  <!-- 2. SEKME: NOTLAR -->
+  <div id="notes-tab" class="tab-content">
+    <div class="card">
+      <div class="textarea-wrapper">
+        <textarea id="noteInput" placeholder="Aklına gelen bir notu yaz veya söyle...&#10;Örnek:&#10;Yarın A apartmanına 2 adet buton götür.&#10;Arabanın bagajına yağ koy."></textarea>
+        <button class="mic-btn" id="noteMicBtn" title="Sesle Yaz">🎤</button>
+      </div>
+      <button class="btn btn-primary" id="addNoteBtn" style="background:var(--blue);">Not Ekle</button>
+    </div>
+    
+    <div id="notesList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- SEÇİM MODALI (KTM vs.) -->
+<div class="modal-overlay" id="selectionModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span>Hangisini Eklemek İstersiniz?</span>
+      <span class="modal-close" onclick="closeModal('selectionModal')">✖</span>
+    </div>
+    <div class="modal-body" id="selectionList"></div>
+  </div>
+</div>
+
+<!-- KAYITLI BİNALAR MODALI -->
+<div class="modal-overlay" id="manageModal">
+  <div class="modal-content" style="max-height:90vh;">
+    <div class="modal-header">
+      <span>🏢 Kayıtlı Binalar</span>
+      <span class="modal-close" onclick="closeModal('manageModal')">✖</span>
+    </div>
+    <div style="padding:10px;">
+      <input type="text" id="manageSearch" placeholder="Bina ara..." style="width:100%; padding:8px; border-radius:6px; border:1px solid #333; background:#2c2c2c; color:#fff;">
+    </div>
+    <div class="modal-body" id="manageList"></div>
+    
+    <!-- YEDEKLEME BUTONLARI BURAYA TAŞINDI -->
+    <div class="backup-section" style="padding: 15px;">
+      <button class="btn btn-gray btn-small" id="exportBtn">📤 Yedek Al (Dışa Aktar)</button>
+      <button class="btn btn-gray btn-small" id="importBtn">📥 Yedek Yükle (İçe Aktar)</button>
+      <input type="file" id="fileInput" accept=".json" style="display:none">
+    </div>
+  </div>
+</div>
+
+<script>
+// SENİN YEDEĞİNDEN GELEN GÜNCEL BİNALAR (Aynen korundu)
+const defaultBuildings = [
+{n:'2k rezidans',lat:38.35148780358746,lon:38.30254765255074,c:'2525',h:[]},
+{n:'Ahi koca',lat:38.3387212,lon:38.3203884,c:'',h:['3 Ara 15:42']},
+{n:'Ak yapı inş çukurdere',lat:38.34408886295405,lon:38.299232707130614,c:'',h:[]},
+{n:'Aksaç otel',lat:38.35021339999999,lon:38.299537099999995,c:'',h:['19 Eki 12:15','19 Eki 13:37']},
+{n:'Aksoy apt',lat:38.37733446799908,lon:38.33601616322994,c:'1944',h:[]},
+{n:'Alaska sitesi',lat:38.32766270363907,lon:38.23049135404787,c:'',h:['19 Eki 08:49']},
+{n:'Altın park evleri çoşnük',lat:38.34605073663269,lon:38.34777293860877,c:'',h:[]},
+{n:'Altınsaray evleri hasan büyük inşaat',lat:38.364537688105045,lon:38.276804722845554,c:'',h:['20 Eki 13:06','2 Kas 09:30']},
+{n:'Anadolu özel eğitim ve rehabilitasyon merkezi',lat:38.341985425024184,lon:38.279034309089184,c:'',h:[]},
+{n:'Asaf inş çoşnük',lat:38.34622002771269,lon:38.36579776442312,c:'',h:['22 Eki 09:14']},
+{n:'Asel garden',lat:38.3540187300479,lon:38.290557749569416,c:'',h:[]},
+{n:'Asvi Ağbaba mahal 3',lat:38.33919321477942,lon:38.23834050446749,c:'',h:[]},
+{n:'Aytekin hanımın çiftliği',lat:38.37622829999999,lon:38.34328309999999,c:'',h:[]},
+{n:'Aytepe evleri çöşnük',lat:38.3423529996166,lon:38.34710260022042,c:'0571',h:[]},
+{n:'Bahçebaşı sitesi',lat:38.3727139,lon:38.352316,c:'',h:[]},
+{n:'Barış başharık',lat:38.33908220000143,lon:38.31345640000139,c:'',h:['19 Eki 18:22']},
+{n:'Belinay apt',lat:38.35226449990666,lon:38.293474899956585,c:'',h:[]},
+{n:'Berat sitesi',lat:38.34208310000006,lon:38.3218286000001,c:'2277',h:[]},
+{n:'Beykoz',lat:38.321454158354285,lon:38.28430561994813,c:'4321',h:[]},
+{n:'Börcek apt zafer mah',lat:38.351016347557476,lon:38.331104417085555,c:'',h:[]},
+{n:'Busem apt',lat:38.33971739999998,lon:38.315851500000036,c:'',h:[]},
+{n:'Çamlıca 2',lat:38.359470712430785,lon:38.34999583661556,c:'',h:['19 Eki 08:24']},
+{n:'Çamlıca restorant sürgü',lat:38.00133870922811,lon:37.99734770345029,c:'',h:['3 Ara 15:42']},
+{n:'Canbaylar panoramo',lat:38.31856460292872,lon:38.23226930125393,c:'0000',h:[]},
+{n:'Çarşı life',lat:38.32844622470211,lon:38.27196501195431,c:'',h:[]},
+{n:'Cınar apt',lat:38.34730710388862,lon:38.34230460226536,c:'0809',h:['3 Ara 15:42']},
+{n:'Değer apt göztepe',lat:38.3641778,lon:38.3460517,c:'',h:[]},
+{n:'Doğa kent sitesi eski malatya',lat:38.419099,lon:38.3720551,c:'',h:['19 Eki 08:24']},
+{n:'Doğanay apt sal köprü mah',lat:38.35507040494836,lon:38.30987837413306,c:'',h:[]},
+{n:'Doğu apt melek baba',lat:38.37637248158713,lon:38.316691517829895,c:'',h:[]},
+{n:'Doruk apt',lat:38.3459461,lon:38.3480311,c:'',h:[]},
+{n:'Dükkan',lat:38.33551647393011,lon:38.22717681527138,c:'',h:[]},
+{n:'Elba evleri 2 karaçay inş',lat:38.32834529873602,lon:38.283590497847214,c:'2344',h:[]},
+{n:'Enginol sitesi',lat:38.359444685231544,lon:38.28927095979452,c:'',h:[]},
+{n:'Ev',lat:38.38379915795628,lon:38.3734430372715,c:'',h:[]},
+{n:'Faik bey ipek cad',lat:38.34383114892056,lon:38.3282508328557,c:'1922',h:[]},
+{n:'Florya park',lat:38.3462947996745,lon:38.3595423003255,c:'',h:[]},
+{n:'Göğebakan apt',lat:38.3454519374073,lon:38.325644119459874,c:'',h:[]},
+{n:'Gren city',lat:38.355973200000015,lon:38.349042699999984,c:'1903',h:[]},
+{n:'Güleryüz apt',lat:38.34379591257475,lon:38.30299448221922,c:'',h:[]},
+{n:'Güner apt özsalman inş',lat:38.3651263993251,lon:38.344655899964884,c:'',h:[]},
+{n:'Güneş yaşam Ablok',lat:38.34215819245586,lon:38.2996541261673,c:'',h:['19 Eki 08:50']},
+{n:'Güneş yaşam karakavak',lat:38.331988142062535,lon:38.26543886214495,c:'',h:['19 Eki 13:37']},
+{n:'Hacı menevşe',lat:38.35077027446571,lon:38.33154391331344,c:'3545',h:[]},
+{n:'Haskonak migros üstü',lat:38.32747040000307,lon:38.27168859999594,c:'1453',h:[]},
+{n:'Hazal kent 1',lat:38.35414679998906,lon:38.29400590006511,c:'0852',h:[]},
+{n:'Hisamioğlu',lat:38.33187484741211,lon:38.264610290527344,c:'',h:[]},
+{n:'Huzur sitesi A blok Koyunoğlu',lat:38.34170747107683,lon:38.29529386013746,c:'',h:[]},
+{n:'İrem apt üçbağlar',lat:38.3543484,lon:38.326256,c:'',h:[]},
+{n:'Kadı oğlu yüzakı',lat:38.318819025262556,lon:38.26829709112644,c:'',h:[]},
+{n:'Kardelen 4 özalper',lat:38.33738559897993,lon:38.27996390139342,c:'',h:[]},
+{n:'Kemal bey apt',lat:38.35268570956039,lon:38.30948207527399,c:'',h:[]},
+{n:'Kırmızı gül apt',lat:38.41634569992752,lon:38.36256830006538,c:'',h:[]},
+{n:'Kısak apt',lat:38.3544476,lon:38.3343915,c:'',h:[]},
+{n:'KTM market',lat:38.37622844536218,lon:38.277430683374405,c:'',h:[]},
+{n:'Ktm market Elazığ yolu',lat:38.33208229626207,lon:38.459100387990475,c:'',h:['19 Eki 08:48','19 Eki 08:49']},
+{n:'Kuzey konutları 4 üstün inşaat',lat:38.3315631316395,lon:38.290992602705956,c:'2022',h:[]},
+{n:'Malet',lat:38.34836300003955,lon:38.40840529999835,c:'',h:[]},
+{n:'Mavi şehir modern evleri',lat:38.34552194745877,lon:38.32820154726505,c:'',h:[]},
+{n:'Mehmet emir bey',lat:38.34133931851139,lon:38.30031495541334,c:'2580',h:[]},
+{n:'Mehmet veliler',lat:38.3571229,lon:38.3153165,c:'Dış 1941 / İç 4233',h:[]},
+{n:'Menekşe zaviye',lat:38.34160853199087,lon:38.29746548428519,c:'',h:[]},
+{n:'Mert apt taştepe',lat:38.356740765451455,lon:38.319123669970416,c:'',h:[]},
+{n:'Mihragül apt Selçuklu konutları',lat:38.35839754277738,lon:38.33045460283756,c:'',h:[]},
+{n:'Milano ritim bay İstanbul',lat:38.33556500030311,lon:38.25844630010347,c:'4407',h:[]},
+{n:'Muzaffer güçlü',lat:38.3461253,lon:38.3730598,c:'',h:[]},
+{n:'Naz apt fırat mah',lat:38.34380011990052,lon:38.333996795117855,c:'',h:[]},
+{n:'Nazlı apt iskender mahallesi',lat:38.36078259353134,lon:38.31342390455951,c:'',h:[]},
+{n:'Neva park',lat:38.3543544,lon:38.2916363,c:'',h:[]},
+{n:'Nezaket apt',lat:38.355706996115146,lon:38.313452098965044,c:'',h:[]},
+{n:'Nova park',lat:38.36001770001569,lon:38.34373780001576,c:'',h:[]},
+{n:'Özçelen inş',lat:38.363998896788324,lon:38.31786660158202,c:'',h:[]},
+{n:'Özgüneş',lat:38.35939360000014,lon:38.30981489999978,c:'',h:[]},
+{n:'Pahitaht',lat:38.33095638286105,lon:38.24116621166468,c:'',h:[]},
+{n:'Pera palace',lat:38.32038960001246,lon:38.253013400009436,c:'',h:[]},
+{n:'Pırlanta konutları 4',lat:38.36610899999955,lon:38.27618300000069,c:'',h:[]},
+{n:'Point vista',lat:38.3373038,lon:38.264352,c:'3678',h:[]},
+{n:'Poyraz inşaat başharık',lat:38.3372032,lon:38.3138661,c:'',h:[]},
+{n:'Remzi Açıkgöz yeşiltepe',lat:38.35943101362798,lon:38.28811023492952,c:'',h:[]},
+{n:'Ribat 2',lat:38.32368430000016,lon:38.27072799999993,c:'Dış 6000 / İç 9654',h:[]},
+{n:'Rmz yapı',lat:38.35342610424557,lon:38.335338570177555,c:'',h:[]},
+{n:'Sağlık apt',lat:38.35371479301956,lon:38.33303086459637,c:'3444',h:[]},
+{n:'Samet apak',lat:38.3418187,lon:38.2595455,c:'4949',h:[]},
+{n:'Sancak 2 apt',lat:38.35036820000001,lon:38.340326199999986,c:'',h:[]},
+{n:'Saray rezidans 2',lat:38.32527894593916,lon:38.25231313705444,c:'1933',h:[]},
+{n:'Sefa apt başharık',lat:38.33688846626366,lon:38.31236175566244,c:'',h:[]},
+{n:'Şehri sefa A blok',lat:38.322202276330245,lon:38.309310749173164,c:'',h:[]},
+{n:'Şehzade 3',lat:38.35212961979558,lon:38.26390262693167,c:'',h:[]},
+{n:'Şelale evleri',lat:38.32673740531269,lon:38.24173081666231,c:'',h:[]},
+{n:'Semih A B blok',lat:38.36320039999999,lon:38.308901700000014,c:'0571',h:[]},
+{n:'Şeyda apt A B blok',lat:38.34696380107536,lon:38.329494202075146,c:'',h:[]},
+{n:'Sultan apt',lat:38.35323251331848,lon:38.30291591832773,c:'',h:[]},
+{n:'Talat şahin apt göztepe mah.',lat:38.36066795348088,lon:38.3346177265048,c:'',h:[]},
+{n:'Turhanoğlu sivas caddesi',lat:38.353033822209,lon:38.32892205566168,c:'',h:[]},
+{n:'Tuva sitesi',lat:38.319190145190824,lon:38.222985768646886,c:'',h:[]},
+{n:'Ümüt apt',lat:38.3438415000023,lon:38.30356509999817,c:'',h:[]},
+{n:'Volkan inşaat özalper',lat:38.34539819999999,lon:38.28915990000001,c:'',h:[]},
+{n:'Yeditepe Newyork',lat:38.32298762764994,lon:38.26767191328326,c:'0000',h:[]},
+{n:'Yeşil park konutları yeşiltepe',lat:38.366842868507334,lon:38.27536974102259,c:'',h:[]},
+{n:'Yusuf apt',lat:38.35859108177029,lon:38.31055566659789,c:'',h:[]},
+{n:'ev',lat:38.3837462,lon:38.373393,c:'',h:[]},
+{n:'jandarma lojmanları',lat:38.3471592,lon:38.3314395,c:'',h:['19 Eki 08:49','19 Eki 10:43']},
+{n:'doğu batı kurs merkezi',lat:38.3479245,lon:38.3011121,c:'',h:['19 Eki 15:01']},
+{n:'büyük şehir 4 Muttalip tozal',lat:38.3591872,lon:38.3492333,c:'',h:[]},
+{n:'ılıcak bostanbaşı',lat:38.3271663,lon:38.2442751,c:'3369. 9633.',h:[]},
+{n:'ılıcak plaza 1',lat:38.3502422,lon:38.3061418,c:'',h:[]},
+{n:'müslime kıran',lat:38.3523224,lon:38.293475,c:'',h:[]},
+{n:'elif apt mtp inş',lat:38.3621833,lon:38.3357674,c:'',h:['19 Eki 15:57']},
+{n:'reyyan apt başharık',lat:38.3389537,lon:38.3141683,c:'',h:[]},
+{n:'gençdoğanoğlu inş çarmuzu',lat:38.3776856,lon:38.3103132,c:'',h:['20 Eki 08:40']},
+{n:'polat ap',lat:38.3522859,lon:38.2917065,c:'',h:[]},
+{n:'tura apt',lat:38.3685354,lon:38.3470454,c:'',h:[]},
+{n:'gül apt',lat:38.3555743,lon:38.3203786,c:'',h:[]},
+{n:'Asaf inş venk yolu',lat:38.3448685,lon:38.3577927,c:'',h:['22 Eki 09:41']},
+{n:'sıla apt başharık',lat:38.3382198,lon:38.314302,c:'',h:[]},
+{n:'Ahmet dayı',lat:38.3435046,lon:38.3025642,c:'',h:[]},
+{n:'Doktorlar sitesi',lat:38.3601641,lon:38.2706221,c:'',h:[]},
+{n:'sahra apt çöşnük',lat:38.3488447,lon:38.3425431,c:'4423',h:[]},
+{n:'memursen b5',lat:38.3410561,lon:38.3485521,c:'',h:[]},
+{n:'hacı demirhan',lat:38.3447238,lon:38.3291518,c:'',h:[]},
+{n:'sürmeli inş',lat:38.3561288,lon:38.3119589,c:'',h:[]},
+{n:'berat sitesi b',lat:38.3438963,lon:38.3278164,c:'2277',h:[]},
+{n:'tepe towers',lat:38.3497515,lon:38.3583946,c:'',h:[]},
+{n:'nedime teyze',lat:38.3539145,lon:38.3276219,c:'',h:[]},
+{n:'hanei saadet evleri',lat:38.3395395,lon:38.2891774,c:'',h:[]},
+{n:'miraç sitesi zafer mahallesi',lat:38.3521096,lon:38.3351712,c:'',h:[]},
+{n:'çamlica butik',lat:38.3651427,lon:38.3301305,c:'',h:[]},
+{n:'ortadoğu çöşnük',lat:38.3520039,lon:38.3401444,c:'',h:[]},
+{n:'ömer yoldaş',lat:38.3599109,lon:38.3192941,c:'',h:[]},
+{n:'elit yaşam 6',lat:38.3538454,lon:38.3499378,c:'',h:[]},
+{n:'taç kale 1',lat:38.3366594,lon:38.3020767,c:'',h:['4 Kas 15:17','2 Ara 08:22']},
+{n:'akkösem',lat:38.3752163,lon:38.3377871,c:'',h:[]},
+{n:'bulvar rezidans',lat:38.3330304,lon:38.2580003,c:'',h:[]},
+{n:'beylerbeyi Selimoğlu',lat:38.3445444,lon:38.3495187,c:'',h:[]},
+{n:'güneş',lat:38.3476113,lon:38.3335599,c:'',h:[]},
+{n:'Selçuklu manas fahri Kayahan',lat:38.3281993,lon:38.2798777,c:'',h:[]},
+{n:'korkut apt hanımın çiftliği',lat:38.3745722,lon:38.3392548,c:'',h:[]},
+{n:'vip altın konsept',lat:38.3315713,lon:38.2795674,c:'',h:[]},
+{n:'ipek apt zafer mahallesi',lat:38.3495237,lon:38.3309811,c:'',h:[]},
+{n:'Gencay konutları',lat:38.3611319,lon:38.3476935,c:'0444',h:[]},
+{n:'akmahal',lat:38.3203632,lon:38.2704592,c:'',h:[]},
+{n:'kamelya park',lat:38.3355167,lon:38.2271364,c:'',h:[]},
+{n:'efe apt',lat:38.3415724,lon:38.3040489,c:'',h:[]}
+];
+
+let buildings = JSON.parse(localStorage.getItem('asansor_binalar')) || defaultBuildings;
+let notes = JSON.parse(localStorage.getItem('asansor_notlar')) || [];
+let currentLoc = null;
+let list = [];
+let pendingBuildings = [];
+
+// --- SEKME DEĞİŞTİRME ---
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    
+    document.getElementById(tabId + '-tab').classList.add('active');
+    event.currentTarget.classList.add('active');
+    
+    if(tabId === 'notes') renderNotes();
+}
+
+// --- NOTLAR MANTIĞI ---
+const noteInput = document.getElementById('noteInput');
+const noteMicBtn = document.getElementById('noteMicBtn');
+let isNoteRecording = false;
+let noteRecognition = null;
+
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  noteRecognition = new SpeechRecognition();
+  noteRecognition.lang = 'tr-TR';
+  noteRecognition.onstart = function() { isNoteRecording = true; noteMicBtn.classList.add('recording'); noteMicBtn.textContent = '⏹️'; toast('Dinliyorum...'); };
+  noteRecognition.onresult = function(event) { noteInput.value += (noteInput.value ? ' ' : '') + event.results[0][0].transcript; toast('Yazıya döküldü.'); };
+  noteRecognition.onerror = function(event) { toast('Hata: ' + event.error); stopNoteRecording(); };
+  noteRecognition.onend = function() { stopNoteRecording(); };
+  noteMicBtn.addEventListener('click', () => { if (isNoteRecording) noteRecognition.stop(); else { noteInput.value = ''; noteRecognition.start(); } });
+} else { noteMicBtn.style.display = 'none'; }
+function stopNoteRecording() { isNoteRecording = false; noteMicBtn.classList.remove('recording'); noteMicBtn.textContent = '🎤'; }
+
+document.getElementById('addNoteBtn').addEventListener('click', () => {
+    const text = noteInput.value.trim();
+    if(!text) { toast('Lütfen bir not yazın.'); return; }
+    notes.push({ id: Date.now(), text: text, isDone: false });
+    localStorage.setItem('asansor_notlar', JSON.stringify(notes));
+    noteInput.value = '';
+    renderNotes();
+    toast('Not eklendi!');
+});
+
+function renderNotes() {
+    const el = document.getElementById('notesList');
+    if(notes.length === 0) {
+        el.innerHTML = '<div class="empty">Henüz not yok.<br>Aklına gelen bir şeyi yukarıya ekle.</div>';
+        return;
+    }
+    el.innerHTML = notes.map(n => `
+        <div class="note-item ${n.isDone ? 'done' : ''}">
+            <div class="note-text">${escapeHtml(n.text)}</div>
+            <div class="note-actions">
+                <button onclick="toggleNote(${n.id})" title="Tamamlandı">${n.isDone ? '↩️' : '✅'}</button>
+                <button onclick="deleteNote(${n.id})" title="Sil">🗑️</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.toggleNote = function(id) {
+    const n = notes.find(x => x.id === id);
+    if(n) { n.isDone = !n.isDone; localStorage.setItem('asansor_notlar', JSON.stringify(notes)); renderNotes(); }
+};
+
+window.deleteNote = function(id) {
+    if(!confirm('Bu notu silmek istediğinize emin misiniz?')) return;
+    notes = notes.filter(x => x.id !== id);
+    localStorage.setItem('asansor_notlar', JSON.stringify(notes));
+    renderNotes();
+    toast('Not silindi');
+};
+
+// --- DIŞARIDAN LİNK İLE KONUM KAYDETME ---
+window.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('binakaydet') === '1') {
+        toast("Konum alınıyor, lütfen bekleyin...");
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    const name = prompt("Yeni Bina Adı (Mikrofonla söyleyebilirsiniz):");
+                    if (name && name.trim()) {
+                        const newName = name.trim();
+                        const isDuplicate = buildings.some(b => norm(b.n) === norm(newName) || haversine(lat, lon, b.lat, b.lon) < 15);
+                        if (isDuplicate) {
+                            alert("Bu bina veya çok yakınındaki bir konum zaten kayıtlı! (Tekrar eklenmedi)");
+                        } else {
+                            buildings.push({ n: newName, lat: lat, lon: lon, c: '', h: [] });
+                            localStorage.setItem('asansor_binalar', JSON.stringify(buildings));
+                            toast("Bina başarıyla kaydedildi!");
+                            setTimeout(() => { window.location.reload(); }, 1500);
+                        }
+                    }
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                },
+                (error) => { toast("Konum alınamadı! GPS'in açık olduğundan emin olun."); window.history.replaceState({}, document.title, window.location.pathname); },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            );
+        }
+    }
+});
+
+// --- ARIZA SEKMESİ MANTIĞI (Eski kod aynen korundu) ---
+const micBtn = document.getElementById('micBtn');
+const pasteArea = document.getElementById('paste');
+let isRecording = false;
+let recognition = null;
+
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = 'tr-TR';
+  recognition.onstart = function() { isRecording = true; micBtn.classList.add('recording'); micBtn.textContent = '⏹️'; toast('Dinliyorum...'); };
+  recognition.onresult = function(event) { pasteArea.value += (pasteArea.value ? ' ' : '') + event.results[0][0].transcript; toast('Yazıya döküldü.'); };
+  recognition.onerror = function(event) { toast('Hata: ' + event.error); stopRecording(); };
+  recognition.onend = function() { stopRecording(); };
+  micBtn.addEventListener('click', () => { if (isRecording) recognition.stop(); else { pasteArea.value = ''; recognition.start(); } });
+} else { micBtn.style.display = 'none'; }
+function stopRecording() { isRecording = false; micBtn.classList.remove('recording'); micBtn.textContent = '🎤'; }
+
+function norm(s){ return s.replace(/İ/g,'i').replace(/I/g,'i').replace(/ı/g,'i').replace(/Ş/g,'s').replace(/ş/g,'s').replace(/Ğ/g,'g').replace(/ğ/g,'g').replace(/Ü/g,'u').replace(/ü/g,'u').replace(/Ö/g,'o').replace(/ö/g,'o').replace(/Ç/g,'c').replace(/ç/g,'c').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim(); }
+function haversine(la1,lo1,la2,lo2){ const R=6371000,r=x=>x*Math.PI/180; const dLa=r(la2-la1),dLo=r(lo2-lo1); const a=Math.sin(dLa/2)**2+Math.cos(r(la1))*Math.cos(r(la2))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
+function distTo(b){ return currentLoc ? haversine(currentLoc.lat,currentLoc.lon,b.lat,b.lon) : 999999999; }
+function fmtDist(m){ if(m>=999999999)return''; return m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2500); }
+function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function matchLine(line){
+  let nL=norm(line); if(nL.length<3) return [];
+  nL = nL.replace(/[0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const stopWords = ['asansor', 'asansör', 'ariza', 'arıza', 'makina', 'makine', 'dairesi', 'daire', 'ses', 'var', 'yok', 'numara', 'kapi', 'kapı', 'sifre', 'şifre', 'blok', 'apt', 'apartman', 'site', 'sit', 'ev', 'evler', 'caddesi', 'cad', 'sokak', 'sok', 'kalkti', 'kalktı', 'kaldi', 'kaldı', 'katta', 'kat', 'gelmiyor', 'gitmiyor', 'bozuk', 'bozuldu', 'acil', 'bak', 'bakar', 'misin', 'misiniz'];
+  let cleanWords = nL.split(' ').filter(w => !stopWords.includes(w));
+  let cleanLine = cleanWords.join(' ');
+  if(cleanLine.length < 2) return [];
+
+  let matches = [];
+  for(const b of buildings){
+    const nN=norm(b.n); let score = 0;
+    if(cleanLine.includes(nN) || nN.includes(cleanLine)){ score = 1000 + nN.length; } 
+    else {
+        const bWords = nN.split(' ').filter(w=>w.length>=3 && !stopWords.includes(w));
+        if(bWords.length > 0) {
+            let hit=0; for(const w of bWords) { if(cleanLine.includes(w)) hit++; }
+            const ratio = hit / bWords.length;
+            if(ratio >= 0.6 && hit >= 1){ score = (ratio * 100) + (hit * 10) + (bWords.length); }
+        }
+    }
+    if(score > 0) matches.push({b: b, score: score});
+  }
+  if(matches.length === 0) return [];
+  let maxScore = Math.max(...matches.map(m => m.score));
+  return matches.filter(m => m.score === maxScore).map(m => m.b);
+}
+
+function getLocation(callback){
+  const s=document.getElementById('status');
+  if(!navigator.geolocation){ s.textContent='Konum desteklenmiyor'; return; }
+  s.textContent='Konum alınıyor...';
+  navigator.geolocation.getCurrentPosition(
+    p=>{ currentLoc={lat:p.coords.latitude,lon:p.coords.longitude}; s.textContent='📍 Konum hazır'; render(); if(callback) callback(); },
+    e=>{ s.textContent='⚠️ Konum alınamadı - izin ver / tekrar dene'; if(callback) callback(); },
+    { enableHighAccuracy:true, timeout:15000, maximumAge:30000 }
+  );
+}
+
+function addBuilding(b){ if(!b)return false; if(list.some(it=>it.b.n===b.n))return false; list.push({id:Date.now()+Math.random(),b,urgent:false}); return true; }
+function sortByDistance(){ const u=list.filter(it=>it.urgent); const n=list.filter(it=>!it.urgent).sort((a,b)=>distTo(a.b)-distTo(b.b)); list=[...u,...n]; }
+function render(){
+  const el=document.getElementById('list');
+  if(!list.length){ el.innerHTML='<div class="empty">Henüz arıza yok.<br>Yukarıya mesajı yapıştır veya bina ara.</div>'; return; }
+  el.innerHTML=list.map((it,i)=>{
+    const b=it.b, d=distTo(b);
+    const code=b.c?`<div><span class="item-code">🔑 ${escapeHtml(b.c)}</span></div>`:'';
+    const dist=d<999999999?`<div class="item-meta">${fmtDist(d)}</div>`:'';
+    return `<div class="item ${it.urgent?'urgent':''}">
+      <div class="item-order">
+        <button data-act="up" data-i="${i}" ${i===0?'disabled':''}>▲</button>
+        <div class="num">${i+1}</div>
+        <button data-act="down" data-i="${i}" ${i===list.length-1?'disabled':''}>▼</button>
+      </div>
+      <div class="item-body"><div class="item-name">${escapeHtml(b.n)}</div>${dist}${code}</div>
+      <div class="item-actions">
+        <button class="btn-green" data-act="go" data-i="${i}">🧭 Git</button>
+        <button class="${it.urgent?'btn-orange':'btn-gray'}" data-act="urgent" data-i="${i}">${it.urgent?'⚠️ Acil':'Acil'}</button>
+        <button class="btn-red" data-act="done" data-i="${i}">✓ Yapıldı</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('newBuildingBtn').addEventListener('click',()=>{
+    const name = prompt("Yeni binanın adını yazın:"); if(!name || !name.trim()) return;
+    const code = prompt("Kapı şifresi (Yoksa boş geçin):"); const safeCode = code ? code.trim() : '';
+    toast('Konumunuz alınıyor...');
+    navigator.geolocation.getCurrentPosition(p => {
+        const lat = p.coords.latitude, lon = p.coords.longitude, newName = name.trim();
+        const isDuplicate = buildings.some(b => norm(b.n) === norm(newName) || haversine(lat, lon, b.lat, b.lon) < 15);
+        if (isDuplicate) { alert("Bu bina veya çok yakınındaki bir konum zaten kayıtlı!"); } 
+        else {
+            buildings.push({ n: newName, lat: lat, lon: lon, c: safeCode, h: [] });
+            localStorage.setItem('asansor_binalar', JSON.stringify(buildings));
+            toast('Bina başarıyla eklendi!');
+            setTimeout(() => { window.location.reload(); }, 1500);
+        }
+    }, e => { toast('Konum alınamadı. İzin kontrol edin.'); }, { enableHighAccuracy: true, timeout: 10000 });
+});
+
+document.getElementById('addBtn').addEventListener('click',()=>{
+  const txt=document.getElementById('paste').value.trim(); if(!txt){ toast('Önce mesajı yapıştır'); return; }
+  const lines=txt.split(/\n+/).map(l=>l.trim()).filter(l=>l.length>=2);
+  let added=0,dup=0; const unmatched=[];
+  for(const line of lines){
+    const matched = matchLine(line);
+    if(matched.length === 0){ unmatched.push(line); }
+    else if(matched.length === 1){ if(addBuilding(matched[0])) added++; else dup++; }
+    else if(matched.length > 1){ pendingBuildings.push(matched); }
+  }
+  sortByDistance(); render(); saveList(); document.getElementById('paste').value='';
+  let msg=[]; if(added) msg.push(`${added} arıza eklendi`); if(dup) msg.push(`${dup} zaten listede`);
+  if(pendingBuildings.length) msg.push(`${pendingBuildings.length} seçim bekliyor`); if(unmatched.length) msg.push(`${unmatched.length} eşleşmedi`);
+  const sum=document.getElementById('summary'); sum.innerHTML=msg.join(' · ');
+  if(unmatched.length) sum.innerHTML+=`<details><summary>Eşleşmeyenler</summary>${unmatched.map(l=>'• '+escapeHtml(l)).join('<br>')}</details>`;
+  if(pendingBuildings.length > 0) { openSelectionModal(pendingBuildings[0]); } else { toast(added?`${added} arıza eklendi`:'Yeni arıza eklenmedi'); }
+});
+
+function openSelectionModal(options) {
+    const listEl = document.getElementById('selectionList');
+    listEl.innerHTML = options.map(b => `<div class="modal-item" onclick="selectBuilding('${escapeHtml(b.n).replace(/'/g, "\\'")}')"><span>${escapeHtml(b.n)}</span><span style="color:#aaa; font-size:12px;">${b.c ? '🔑 '+b.c : ''}</span></div>`).join('');
+    document.getElementById('selectionModal').classList.add('show');
+}
+window.selectBuilding = function(name) {
+    const b = buildings.find(x => x.n === name);
+    if(b && addBuilding(b)) { sortByDistance(); render(); saveList(); toast('Eklendi: '+b.n); } else { toast('Zaten listede'); }
+    closeModal('selectionModal'); pendingBuildings.shift(); if(pendingBuildings.length > 0) openSelectionModal(pendingBuildings[0]);
+};
+
+document.getElementById('list').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-act]'); if(!btn)return;
+  const act=btn.dataset.act, i=parseInt(btn.dataset.i), it=list[i]; if(!it)return;
+  if(act==='go'){ window.open(`https://www.google.com/maps/dir/?api=1&destination=${it.b.lat},${it.b.lon}`,'_blank'); }
+  else if(act==='done'){ 
+      const bina = buildings.find(x => x.n === it.b.n);
+      if(bina) { if(!bina.h) bina.h = []; const dateStr = new Date().toLocaleDateString('tr-TR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); bina.h.push(dateStr); if(bina.h.length > 2) bina.h.shift(); localStorage.setItem('asansor_binalar', JSON.stringify(buildings)); }
+      list.splice(i,1); render(); saveList(); toast('Yapıldı & Geçmişe Kaydedildi'); 
+  }
+  else if(act==='urgent'){ it.urgent=!it.urgent; sortByDistance(); render(); saveList(); }
+  else if(act==='up'&&i>0){ [list[i-1],list[i]]=[list[i],list[i-1]]; render(); saveList(); }
+  else if(act==='down'&&i<list.length-1){ [list[i],list[i+1]]=[list[i+1],list[i]]; render(); saveList(); }
+});
+
+document.getElementById('refreshBtn').addEventListener('click',()=>getLocation());
+document.getElementById('sortBtn').addEventListener('click',()=>{ sortByDistance(); render(); saveList(); toast('Sıralandı'); });
+
+document.getElementById('routeBtn').addEventListener('click',()=>{
+    if(list.length === 0) { toast('Liste boş.'); return; }
+    if(!currentLoc) { toast('Konum alınamadı. Lütfen izin verin.'); return; }
+    let routeList = list.slice(0, 10);
+    toast(list.length > 10 ? 'İlk 10 durak için rota açılıyor...' : 'Rota açılıyor...');
+    let origin = `${currentLoc.lat},${currentLoc.lon}`;
+    let destination = `${routeList[routeList.length-1].b.lat},${routeList[routeList.length-1].b.lon}`;
+    let waypoints = routeList.slice(0, -1).map(it => `${it.b.lat},${it.b.lon}`);
+    let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
+    if(waypoints.length > 0) url += `&waypoints=${waypoints.join('|')}`;
+    window.open(url, '_blank');
+});
+
+document.getElementById('manageBtn').addEventListener('click', () => { renderManageList(); document.getElementById('manageModal').classList.add('show'); });
+document.getElementById('manageSearch').addEventListener('input', (e) => { renderManageList(e.target.value); });
+
+function renderManageList(searchQuery = '') {
+    const q = norm(searchQuery); const filtered = buildings.filter(b => norm(b.n).includes(q));
+    const listEl = document.getElementById('manageList');
+    if (filtered.length === 0) { listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#888;">Bina bulunamadı.</div>'; return; }
+    listEl.innerHTML = filtered.map(b => {
+        const historyStr = (b.h && b.h.length > 0) ? b.h.join(' | ') : 'Kayıt yok';
+        return `<div class="manage-item">
+            <div class="manage-item-title">${escapeHtml(b.n)}</div>
+            <div class="manage-item-details">Şifre: ${b.c ? escapeHtml(b.c) : 'Yok'}</div>
+            <div class="manage-item-details" style="color:#ff9800;">Son Arızalar: ${historyStr}</div>
+            <div class="manage-actions">
+                <button class="btn btn-primary btn-small" style="flex:1; padding:6px;" onclick="editBuilding('${escapeHtml(b.n).replace(/'/g, "\\'")}')">✏️ Düzenle</button>
+                <button class="btn btn-red btn-small" style="flex:1; padding:6px;" onclick="deleteBuilding('${escapeHtml(b.n).replace(/'/g, "\\'")}')">🗑️ Sil</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+window.editBuilding = function(name) {
+    const b = buildings.find(x => x.n === name); if(!b) return;
+    const newName = prompt("Bina Adı:", b.n); if(newName === null) return;
+    const newCode = prompt("Kapı Şifresi:", b.c); if(newCode === null) return;
+    b.n = newName.trim(); b.c = newCode.trim(); localStorage.setItem('asansor_binalar', JSON.stringify(buildings));
+    renderManageList(document.getElementById('manageSearch').value); toast('Bina güncellendi.');
+};
+window.deleteBuilding = function(name) {
+    if(!confirm(`"${name}" binasını tamamen silmek istediğinize emin misiniz?`)) return;
+    buildings = buildings.filter(x => x.n !== name); localStorage.setItem('asansor_binalar', JSON.stringify(buildings));
+    renderManageList(document.getElementById('manageSearch').value); toast('Bina silindi.');
+};
+
+const si=document.getElementById('search'), sr=document.getElementById('searchResults');
+si.addEventListener('input',()=>{
+  const q=norm(si.value); if(q.length<2){ sr.classList.remove('show'); return; }
+  const m=buildings.filter(b=>norm(b.n).includes(q)).slice(0,8);
+  sr.innerHTML=m.length?m.map(b=>`<div class="result" data-name="${escapeHtml(b.n)}">${escapeHtml(b.n)}</div>`).join(''):'<div class="result" style="color:#999">Bulunamadı</div>';
+  sr.classList.add('show');
+});
+sr.addEventListener('click',e=>{
+  const el=e.target.closest('.result[data-name]'); if(!el)return;
+  const b=buildings.find(x=>x.n===el.dataset.name);
+  if(b&&addBuilding(b)){ sortByDistance(); render(); saveList(); toast('Eklendi: '+b.n); } else toast('Zaten listede');
+  si.value=''; sr.classList.remove('show');
+});
+document.addEventListener('click',e=>{ if(!e.target.closest('.search-box')) sr.classList.remove('show'); });
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+    const data = { buildings: buildings, list: list.map(it => ({n: it.b.n, u: it.urgent})), notes: notes };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = `asansor_yedek_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); toast('Yedek dosyası indirildi.');
+});
+
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        try {
+            const data = JSON.parse(ev.target.result);
+            if(data.buildings && Array.isArray(data.buildings)) {
+                buildings = data.buildings; localStorage.setItem('asansor_binalar', JSON.stringify(buildings));
+                if(data.list) { list = data.list.map(x => { const b = buildings.find(b => b.n === x.n); return b ? {id: Date.now()+Math.random(), b: b, urgent: x.u} : null; }).filter(Boolean); saveList(); }
+                if(data.notes) { notes = data.notes; localStorage.setItem('asansor_notlar', JSON.stringify(notes)); renderNotes(); }
+                render(); renderManageList(); toast('Yedek başarıyla yüklendi!');
+            } else { toast('Geçersiz yedek dosyası.'); }
+        } catch(err) { toast('Dosya okunamadı.'); }
+    };
+    reader.readAsText(file); e.target.value = ''; 
+});
+
+document.getElementById('clearBtn').addEventListener('click',e=>{
+  e.preventDefault(); if(!list.length)return;
+  if(confirm(`Tüm listeyi (${list.length} arıza) temizlemek istiyor musun?`)){ list=[]; render(); saveList(); toast('Liste temizlendi'); }
+});
+
+const KEY='asansor_ariza_list';
+function saveList(){ try{ localStorage.setItem(KEY,JSON.stringify(list.map(it=>({n:it.b.n,u:it.urgent})))); }catch(e){} }
+function loadList(){ try{ const raw=localStorage.getItem(KEY); if(!raw)return; const a=JSON.parse(raw); list=a.map(x=>{ const b=buildings.find(b=>b.n===x.n); return b?{id:Date.now()+Math.random(),b,urgent:!!x.u}:null; }).filter(Boolean); }catch(e){ list=[]; } }
+
+loadList(); render(); getLocation();
+</script>
+</body>
+</html>
